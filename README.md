@@ -39,6 +39,24 @@ MinePatrol-Agent 负责场景理解、规程检索、风险判断、报告生成
 
 详细架构见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
+## Screenshots
+
+### Web Demo
+
+![Streamlit demo](docs/images/streamlit_demo.png)
+
+### Structured Risk Result
+
+![Structured risk result](docs/images/risk_json.png)
+
+### Patrol Report
+
+![Patrol report](docs/images/report_output.png)
+
+### Evaluation
+
+![Evaluation result](docs/images/eval_result.png)
+
 ## 快速开始
 
 ```powershell
