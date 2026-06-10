@@ -4,6 +4,8 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -33,6 +35,11 @@ def load_settings() -> Settings:
     """
 
     project_root = Path(__file__).resolve().parents[2]
+
+    # 读取项目根目录下的 .env。本地真实 API Key 写在 .env 中，
+    # GitHub 只上传 .env.example，避免泄露敏感配置。
+    load_dotenv(project_root / ".env")
+
     return Settings(
         project_root=project_root,
         knowledge_dir=project_root / "data" / "knowledge",
