@@ -1,0 +1,47 @@
+﻿from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+
+@dataclass(frozen=True)
+class Settings:
+    """项目运行配置。
+
+    这些配置会传给 Web、Vision、RAG、Agent 等模块，避免在各个文件里写死路径和模型名。
+    frozen=True 表示配置对象创建后不再随意修改，减少调试时的不确定性。
+    """
+
+    project_root: Path
+    knowledge_dir: Path
+    outputs_dir: Path
+    provider: str = "offline"
+    top_k: int = 4
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_vlm_model: str = "qwen2.5vl:7b"
+    ollama_text_model: str = "qwen2.5:7b"
+    openai_vlm_model: str = "gpt-4o-mini"
+    openai_text_model: str = "gpt-4o-mini"
+
+
+def load_settings() -> Settings:
+    """从环境变量和项目路径加载配置。
+
+    当前默认 provider 是 offline，因此无 API Key 也可以运行。
+    后续接 OpenAI 或 Ollama 时，只需要改 .env/环境变量，不需要改业务代码。
+    """
+
+    project_root = Path(__file__).resolve().parents[2]
+    return Settings(
+        project_root=project_root,
+        knowledge_dir=project_root / "data" / "knowledge",
+        outputs_dir=project_root / "outputs",
+        provider=os.getenv("MINEPATROL_MODEL_PROVIDER", "offline").lower(),
+        top_k=int(os.getenv("MINEPATROL_TOP_K", "4")),
+        ollama_base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
+        ollama_vlm_model=os.getenv("OLLAMA_VLM_MODEL", "qwen2.5vl:7b"),
+        ollama_text_model=os.getenv("OLLAMA_TEXT_MODEL", "qwen2.5:7b"),
+        openai_vlm_model=os.getenv("OPENAI_VLM_MODEL", "gpt-4o-mini"),
+        openai_text_model=os.getenv("OPENAI_TEXT_MODEL", "gpt-4o-mini"),
+    )

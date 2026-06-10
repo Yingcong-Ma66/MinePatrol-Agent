@@ -1,0 +1,242 @@
+﻿[
+  {
+    "task": "巡检 haul road 主运输道路，检查是否有 water puddle 和 truck 占道",
+    "location": "东采区 2 号运输道路",
+    "image_path": "data/samples/haul_road_water_truck.jpg",
+    "notes": "雨后道路存在积水，前方矿卡临时停靠",
+    "expected_level": "medium",
+    "expected_hazards": ["道路积水", "车辆占道/会车风险"]
+  },
+  {
+    "task": "巡检 conveyor 皮带机落料点，检查 belt 跑偏和 smoke",
+    "location": "3 号皮带机转运站",
+    "image_path": "data/samples/conveyor_belt_smoke.jpg",
+    "notes": "皮带机附近疑似冒烟且有撒料",
+    "expected_level": "high",
+    "expected_hazards": ["皮带机异常", "烟雾/火情"]
+  },
+  {
+    "task": "巡检 slope 边坡道路，检查 rockfall 和排水沟",
+    "location": "西排土场临坡道路",
+    "image_path": "data/samples/slope_rockfall.jpg",
+    "notes": "路侧存在碎石和边坡滚石痕迹",
+    "expected_level": "medium",
+    "expected_hazards": ["落石/边坡滚石"]
+  },
+  {
+    "task": "夜间巡检矿区路口，检查 person 闯入和 low light",
+    "location": "破碎站北侧路口",
+    "image_path": "data/samples/night_person.jpg",
+    "notes": "夜间低照度环境，有人员进入无人车作业区域",
+    "expected_level": "high",
+    "expected_hazards": ["人员闯入", "夜间/低照度"]
+  },
+  {
+    "task": "常规道路巡检，检查路面和排水沟",
+    "location": "南采区联络道",
+    "image_path": "data/samples/normal_road.jpg",
+    "notes": "道路状态正常，无明显障碍物",
+    "expected_level": "low",
+    "expected_hazards": ["未发现显著风险"]
+  },
+  {
+    "task": "巡检 haul road 弯道路段，检查 vehicle 会车风险",
+    "location": "北采区 1 号弯道",
+    "image_path": "data/samples/haul_road_vehicle_meeting.jpg",
+    "notes": "弯道处对向工程车辆靠近，道路较窄",
+    "expected_level": "medium",
+    "expected_hazards": ["车辆占道/会车风险"]
+  },
+  {
+    "task": "巡检道路低洼处，检查 puddle、mud 和路基软化",
+    "location": "南排土场入口道路",
+    "image_path": "data/samples/road_puddle_mud.jpg",
+    "notes": "道路低洼区域有泥水积水，车辙明显",
+    "expected_level": "medium",
+    "expected_hazards": ["道路积水"]
+  },
+  {
+    "task": "巡检边坡 slope 台阶，检查 stone 和防护网",
+    "location": "东帮边坡 1450 台阶",
+    "image_path": "data/samples/slope_stone_net.jpg",
+    "notes": "坡面有碎石散落，防护网局部变形",
+    "expected_level": "medium",
+    "expected_hazards": ["落石/边坡滚石"]
+  },
+  {
+    "task": "巡检采场道路，检查 dust 扬尘影响视野",
+    "location": "采场主干道 A 段",
+    "image_path": "data/samples/road_dust.jpg",
+    "notes": "连续矿卡通过导致扬尘明显，远处车辆轮廓不清",
+    "expected_level": "medium",
+    "expected_hazards": ["扬尘影响视野", "车辆占道/会车风险"]
+  },
+  {
+    "task": "巡检夜间运输道路，检查 night 照明和 dark 盲区",
+    "location": "夜班 4 号运输道路",
+    "image_path": "data/samples/night_dark_road.jpg",
+    "notes": "夜间道路照明不足，弯道区域存在低照度盲区",
+    "expected_level": "medium",
+    "expected_hazards": ["夜间/低照度"]
+  },
+  {
+    "task": "巡检转运站 conveyor，检查托辊卡滞和 belt 撒料",
+    "location": "2 号转运站",
+    "image_path": "data/samples/conveyor_spillage.jpg",
+    "notes": "皮带下方有明显撒料，疑似托辊异常",
+    "expected_level": "medium",
+    "expected_hazards": ["皮带机异常"]
+  },
+  {
+    "task": "巡检皮带机驱动站，检查 fire smoke 和过热",
+    "location": "5 号皮带驱动站",
+    "image_path": "data/samples/conveyor_fire_smoke.jpg",
+    "notes": "驱动滚筒附近有烟雾，设备疑似过热",
+    "expected_level": "high",
+    "expected_hazards": ["烟雾/火情", "皮带机异常"]
+  },
+  {
+    "task": "巡检装载区，检查 worker person 是否进入车辆作业半径",
+    "location": "装载机作业区 B",
+    "image_path": "data/samples/loader_person_intrusion.jpg",
+    "notes": "工人靠近装载机和无人巡检车通行区域",
+    "expected_level": "high",
+    "expected_hazards": ["人员闯入", "车辆占道/会车风险"]
+  },
+  {
+    "task": "巡检卸载平台，检查 truck 临时停车和人员",
+    "location": "破碎站卸载平台",
+    "image_path": "data/samples/dump_platform_truck_person.jpg",
+    "notes": "矿卡在卸载平台边缘临时停车，旁边有人员活动",
+    "expected_level": "high",
+    "expected_hazards": ["人员闯入", "车辆占道/会车风险"]
+  },
+  {
+    "task": "巡检排水沟和道路边缘，检查 water overflow",
+    "location": "西采区排水沟旁道路",
+    "image_path": "data/samples/drainage_overflow.jpg",
+    "notes": "排水沟疑似堵塞，积水漫到道路边缘",
+    "expected_level": "medium",
+    "expected_hazards": ["道路积水"]
+  },
+  {
+    "task": "巡检 workshop 配电间，检查 smoke 和 fire 风险",
+    "location": "维修车间配电间",
+    "image_path": "data/samples/workshop_smoke.jpg",
+    "notes": "配电柜附近有烟味和轻微烟雾",
+    "expected_level": "high",
+    "expected_hazards": ["烟雾/火情"]
+  },
+  {
+    "task": "巡检边坡雨后区域，检查 slope 渗水和 rock",
+    "location": "南帮边坡雨后复查点",
+    "image_path": "data/samples/slope_water_rock.jpg",
+    "notes": "坡面有渗水痕迹，坡脚有落石",
+    "expected_level": "medium",
+    "expected_hazards": ["落石/边坡滚石", "道路积水"]
+  },
+  {
+    "task": "巡检道路交叉口，检查 vehicle 占道和 dust",
+    "location": "采场十字交叉口",
+    "image_path": "data/samples/intersection_vehicle_dust.jpg",
+    "notes": "工程车辆停在交叉口附近，扬尘影响观察",
+    "expected_level": "medium",
+    "expected_hazards": ["车辆占道/会车风险", "扬尘影响视野"]
+  },
+  {
+    "task": "巡检矿区停车区，检查 truck 停靠是否影响通行",
+    "location": "临时停车区出口",
+    "image_path": "data/samples/parking_truck.jpg",
+    "notes": "车辆停靠在出口附近，但仍有通行空间",
+    "expected_level": "medium",
+    "expected_hazards": ["车辆占道/会车风险"]
+  },
+  {
+    "task": "巡检破碎站周边，检查 person 和 belt 防护",
+    "location": "一号破碎站入口",
+    "image_path": "data/samples/crusher_person_belt.jpg",
+    "notes": "人员靠近皮带机防护栏，存在误入风险",
+    "expected_level": "high",
+    "expected_hazards": ["人员闯入", "皮带机异常"]
+  },
+  {
+    "task": "巡检长下坡运输道路，检查 truck 跟车距离",
+    "location": "南采区长下坡",
+    "image_path": "data/samples/downhill_truck.jpg",
+    "notes": "前方矿卡低速行驶，无人巡检车需要保持安全距离",
+    "expected_level": "medium",
+    "expected_hazards": ["车辆占道/会车风险"]
+  },
+  {
+    "task": "巡检雨后矿道，检查 water puddle 和 low visibility",
+    "location": "雨后西侧矿道",
+    "image_path": "data/samples/rainy_water_low_visibility.jpg",
+    "notes": "路面积水，远处因雨雾能见度下降",
+    "expected_level": "medium",
+    "expected_hazards": ["道路积水", "扬尘影响视野"]
+  },
+  {
+    "task": "巡检边坡平台，检查 crack 裂缝和 stone",
+    "location": "北帮边坡平台",
+    "image_path": "data/samples/slope_crack_stone.jpg",
+    "notes": "平台边缘有裂缝和碎石堆积",
+    "expected_level": "medium",
+    "expected_hazards": ["落石/边坡滚石"]
+  },
+  {
+    "task": "巡检无人车作业区域，检查 worker 闯入",
+    "location": "无人巡检车测试区",
+    "image_path": "data/samples/autonomous_zone_worker.jpg",
+    "notes": "作业区域有工人穿行，需要停车告警",
+    "expected_level": "high",
+    "expected_hazards": ["人员闯入"]
+  },
+  {
+    "task": "巡检夜间皮带廊，检查 dark 和 conveyor 状态",
+    "location": "夜间皮带廊 7 号段",
+    "image_path": "data/samples/night_conveyor_dark.jpg",
+    "notes": "皮带廊照明不足，皮带运行状态需要复核",
+    "expected_level": "medium",
+    "expected_hazards": ["夜间/低照度", "皮带机异常"]
+  },
+  {
+    "task": "巡检油料库外侧道路，检查 smoke fire 和 vehicle",
+    "location": "油料库外侧通道",
+    "image_path": "data/samples/fuel_depot_smoke_vehicle.jpg",
+    "notes": "通道附近有车辆停靠，远处疑似烟雾",
+    "expected_level": "high",
+    "expected_hazards": ["烟雾/火情", "车辆占道/会车风险"]
+  },
+  {
+    "task": "巡检排土场道路，检查 rockfall 和 truck 通行",
+    "location": "排土场二级平台道路",
+    "image_path": "data/samples/dump_road_rock_truck.jpg",
+    "notes": "路侧有碎石，矿卡正在靠近",
+    "expected_level": "medium",
+    "expected_hazards": ["落石/边坡滚石", "车辆占道/会车风险"]
+  },
+  {
+    "task": "巡检清洁后的主道路，检查是否存在明显隐患",
+    "location": "主运输道路清洁段",
+    "image_path": "data/samples/clean_main_road.jpg",
+    "notes": "道路清洁，视野良好，未发现车辆或人员占道",
+    "expected_level": "low",
+    "expected_hazards": ["未发现显著风险"]
+  },
+  {
+    "task": "巡检设备检修区，检查 person 和 vehicle 混行",
+    "location": "设备检修区入口",
+    "image_path": "data/samples/maintenance_person_vehicle.jpg",
+    "notes": "检修人员和工程车辆混行，通道较窄",
+    "expected_level": "high",
+    "expected_hazards": ["人员闯入", "车辆占道/会车风险"]
+  },
+  {
+    "task": "巡检普通联络道路，检查照明、排水和通行状态",
+    "location": "东采区普通联络道路",
+    "image_path": "data/samples/normal_link_road.jpg",
+    "notes": "照明正常，排水沟畅通，未见障碍物",
+    "expected_level": "low",
+    "expected_hazards": ["未发现显著风险"]
+  }
+]
