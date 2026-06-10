@@ -19,7 +19,8 @@ MinePatrol-Agent 负责场景理解、规程检索、风险判断、报告生成
 
 - 多模态巡检入口：支持上传巡检图片并输入巡检任务。
 - 离线可运行：无 API Key 时使用规则化视觉模拟器，便于比赛、简历和面试展示。
-- 可扩展 VLM/LLM：预留 OpenAI、Ollama、本地模型接口。
+- 本地 VLM 实测：支持 Ollama + moondream 轻量视觉模型，将图片描述接入 RAG-Agent 流程。
+- 可扩展 VLM/LLM：预留 OpenAI、Ollama、本地模型接口，可替换为更强视觉模型。
 - RAG 增强：检索矿区安全规程、设备巡检规范、应急处置流程。
 - Agent 编排：按“场景理解 -> 知识检索 -> 风险评估 -> 报告生成”组织流程。
 - 结构化输出：风险等级、隐患类别、处置建议、引用来源、巡检报告。
@@ -58,22 +59,35 @@ python scripts\run_eval.py
 
 ## 接入真实多模态模型
 
-默认配置为 `offline`，即无 API Key 也可以跑完整流程。若要接入真实 VLM，复制 `.env.example` 为 `.env`，并设置：
+默认配置为 `offline`，即无 API Key 也可以跑完整流程。若要接入真实 VLM，复制 `.env.example` 为 `.env`，并设置模型提供方。
+
+### OpenAI VLM
 
 ```env
 # offline | openai | ollama
 MINEPATROL_MODEL_PROVIDER=openai
-OPENAI_API_KEY=sk-...
 OPENAI_VLM_MODEL=gpt-4o-mini
 ```
 
-或使用本地 Ollama 多模态模型：
+`OPENAI_API_KEY` 建议放在系统环境变量中，不要写入 `.env` 或代码。
+
+### Ollama Local VLM
+
+本地轻量 VLM 已使用 `moondream` 跑通图片描述链路。它适合普通笔记本快速验证：
+
+```powershell
+ollama pull moondream
+```
+
+`.env` 配置：
 
 ```env
 MINEPATROL_MODEL_PROVIDER=ollama
 OLLAMA_BASE_URL=http://localhost:11434
-OLLAMA_VLM_MODEL=qwen2.5vl:7b
+OLLAMA_VLM_MODEL=moondream
 ```
+
+轻量 VLM 有时只返回普通文本描述而非 JSON。本项目在 provider 层增加了非 JSON 文本兼容解析：如果模型返回类似 `rocky hillside, large rocks, car, road` 的描述，系统会将其转换为统一的 `VisionObservation`，再继续执行 RAG 检索、风险评估和报告生成。
 
 如果真实模型调用失败，系统会自动回退到离线分析，并在报告证据中记录失败原因，保证 Demo 不会中断。
 
@@ -129,9 +143,16 @@ expected_level_distribution: high=10, medium=17, low=3
 }
 ```
 
+## 当前能力状态
+
+- `offline`：规则化场景理解，适合无模型环境稳定演示。
+- `ollama + moondream`：已跑通本地轻量 VLM 图片描述接入流程。
+- `openai`：已预留 OpenAI Responses API 视觉输入，需可访问 `api.openai.com` 的网络环境。
+- Provider 可替换：后续可将 moondream 替换为 Qwen2.5-VL、InternVL、LLaVA、GPT-4o 等更强模型。
+
 ## 改进方向
 
-1. 接入真实 VLM：Qwen2.5-VL、InternVL、GPT-4o-mini 或本地 Ollama 多模态模型。
+1. 替换更强 VLM：Qwen2.5-VL、InternVL、GPT-4o-mini 或更高精度本地多模态模型。
 2. 增加图像标注：在巡检图片上标出风险区域，并输出可视化证据。
 3. 引入 LangGraph：将当前顺序 pipeline 升级为可回溯、有状态 Agent 图。
 4. 接入 Qdrant：替换当前轻量 TF-IDF/BM25 检索，实现向量检索与混合检索。

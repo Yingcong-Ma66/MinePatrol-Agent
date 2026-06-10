@@ -87,6 +87,45 @@ def extract_json(text: str) -> dict[str, Any]:
         raise
 
 
+def text_to_vision_json(text: str) -> dict[str, Any]:
+    """Fallback parser for lightweight VLMs that return plain text instead of JSON."""
+
+    lowered = text.lower()
+    hazards: list[str] = []
+    if any(word in lowered for word in ["water", "puddle", "mud", "flood", "积水", "泥水"]):
+        hazards.append("道路积水")
+    if any(word in lowered for word in ["rock", "stone", "slope", "落石", "边坡", "碎石"]):
+        hazards.append("落石/边坡滚石")
+    if any(word in lowered for word in ["person", "people", "worker", "人员", "工人"]):
+        hazards.append("人员闯入")
+    if any(word in lowered for word in ["truck", "vehicle", "car", "矿卡", "车辆"]):
+        hazards.append("车辆占道/会车风险")
+    if any(word in lowered for word in ["belt", "conveyor", "皮带", "输送机"]):
+        hazards.append("皮带机异常")
+    if any(word in lowered for word in ["dust", "fog", "smoke", "haze", "扬尘", "烟"]):
+        hazards.append("扬尘影响视野")
+    if any(word in lowered for word in ["fire", "flame", "火"]):
+        hazards.append("烟雾/火情")
+    if not hazards:
+        hazards.append("未发现显著风险")
+
+    scene_type = "general_mining_area"
+    if any(word in lowered for word in ["road", "street", "道路", "矿道"]):
+        scene_type = "haul_road"
+    elif any(word in lowered for word in ["belt", "conveyor", "皮带", "输送机"]):
+        scene_type = "conveyor"
+    elif any(word in lowered for word in ["slope", "rock", "stone", "边坡", "落石"]):
+        scene_type = "slope"
+
+    return {
+        "scene_summary": text.strip() or "轻量视觉模型返回了空描述。",
+        "scene_type": scene_type,
+        "detected_objects": [],
+        "hazards": hazards,
+        "evidence": ["轻量 VLM 返回非 JSON 文本，系统根据描述关键词做结构化解析。"],
+    }
+
+
 class OpenAIVisionProvider:
     """OpenAI 多模态模型适配器。
 
@@ -133,7 +172,8 @@ class OpenAIVisionProvider:
             json=payload,
             timeout=60,
         )
-        response.raise_for_status()
+        if response.status_code >= 400:
+            raise RuntimeError(f"OpenAI API {response.status_code}: {response.text[:1000]}")
         data = response.json()
         output_text = data.get("output_text", "")
         if not output_text:
@@ -172,10 +212,14 @@ class OllamaVisionProvider:
         }
         url = self.settings.ollama_base_url.rstrip("/") + "/api/chat"
         response = requests.post(url, json=payload, timeout=120)
-        response.raise_for_status()
+        if response.status_code >= 400:
+            raise RuntimeError(f"Ollama API {response.status_code}: {response.text[:1000]}")
         data = response.json()
         content = data.get("message", {}).get("content", "")
-        return extract_json(content)
+        try:
+            return extract_json(content)
+        except json.JSONDecodeError:
+            return text_to_vision_json(content)
 
 
 def _collect_response_text(data: dict[str, Any]) -> str:
