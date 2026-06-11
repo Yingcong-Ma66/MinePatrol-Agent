@@ -2,6 +2,27 @@
 
 All notable changes to MinePatrol-Agent are documented in this file.
 
+## [v0.3.0] - 2026-06-11
+
+### Added
+
+- Added vector RAG backend with Markdown chunking, embedding generation, local vector index persistence, and cosine similarity Top-K retrieval.
+- Added configurable embedding providers: local lightweight embedding and Ollama embedding API.
+- Added RAG backend configuration: `MINEPATROL_RAG_BACKEND=keyword|vector`.
+- Added vector store configuration through `MINEPATROL_VECTOR_STORE_PATH`.
+- Documented vector RAG usage in README.
+
+### Changed
+
+- Updated `PatrolPipeline` to choose retriever backend from settings.
+- Deduplicated retrieved citations when multiple chunks from the same document are returned.
+
+### Verified
+
+- `python scripts\run_demo.py`
+- `MINEPATROL_RAG_BACKEND=vector` with local embedding demo run.
+- 30-case evaluation in vector mode: `risk_level_accuracy=1.0`, `hazard_hit_rate=1.0`, `citation_rate=1.0`.
+
 ## [v0.2.1] - 2026-06-11
 
 ### Added

@@ -39,9 +39,14 @@ class Settings:
     outputs_dir: Path
     provider: str = "offline"
     top_k: int = 4
+    rag_backend: str = "keyword"
+    vector_store_path: Path | None = None
+    embedding_provider: str = "local"
+    embedding_dimension: int = 384
     ollama_base_url: str = "http://localhost:11434"
     ollama_vlm_model: str = "qwen2.5vl:7b"
     ollama_text_model: str = "qwen2.5:7b"
+    ollama_embedding_model: str = "nomic-embed-text"
     openai_vlm_model: str = "gpt-4o-mini"
     openai_text_model: str = "gpt-4o-mini"
 
@@ -59,15 +64,27 @@ def load_settings() -> Settings:
     # GitHub 只上传 .env.example，避免泄露敏感配置。
     load_dotenv(project_root / ".env")
 
+    vector_store_path = Path(os.getenv(
+        "MINEPATROL_VECTOR_STORE_PATH",
+        str(project_root / "data" / "vector_store" / "knowledge_vectors.json"),
+    ))
+    if not vector_store_path.is_absolute():
+        vector_store_path = project_root / vector_store_path
+
     return Settings(
         project_root=project_root,
         knowledge_dir=project_root / "data" / "knowledge",
         outputs_dir=project_root / "outputs",
         provider=os.getenv("MINEPATROL_MODEL_PROVIDER", "offline").lower(),
         top_k=int(os.getenv("MINEPATROL_TOP_K", "4")),
+        rag_backend=os.getenv("MINEPATROL_RAG_BACKEND", "keyword").lower(),
+        vector_store_path=vector_store_path,
+        embedding_provider=os.getenv("MINEPATROL_EMBEDDING_PROVIDER", "local").lower(),
+        embedding_dimension=int(os.getenv("MINEPATROL_EMBEDDING_DIMENSION", "384")),
         ollama_base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
         ollama_vlm_model=os.getenv("OLLAMA_VLM_MODEL", "qwen2.5vl:7b"),
         ollama_text_model=os.getenv("OLLAMA_TEXT_MODEL", "qwen2.5:7b"),
+        ollama_embedding_model=os.getenv("OLLAMA_EMBEDDING_MODEL", "nomic-embed-text"),
         openai_vlm_model=os.getenv("OPENAI_VLM_MODEL", "gpt-4o-mini"),
         openai_text_model=os.getenv("OPENAI_TEXT_MODEL", "gpt-4o-mini"),
     )

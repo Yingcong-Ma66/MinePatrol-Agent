@@ -49,8 +49,14 @@ class RiskAgent:
             risk_level = "medium"
         else:
             risk_level = "low"
-        #citations取RAG检索结果的前3篇文档标题，作为引用来源。
-        citations = [doc.title for doc in retrieved_docs[:3]]
+        # citations 取 RAG 检索结果的前 3 个不同文档标题，作为引用来源。
+        # 向量检索按 chunk 返回结果，同一篇规程可能命中多个 chunk，因此这里要去重。
+        citations = []
+        for doc in retrieved_docs:
+            if doc.title not in citations:
+                citations.append(doc.title)
+            if len(citations) >= 3:
+                break
 
         reasoning_parts = [
             f"巡检任务: {patrol_input.task}",

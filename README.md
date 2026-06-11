@@ -22,6 +22,7 @@ MinePatrol-Agent 负责场景理解、规程检索、风险判断、报告生成
 | v0.1.0 | Offline MVP | 完成离线 RAG-Agent 闭环：场景理解、知识检索、风险评估、报告生成、Streamlit Demo、30 条评测样例。 |
 | v0.2.0 | Local VLM | 接入 Ollama + moondream 轻量视觉模型，支持真实图片描述进入 RAG-Agent 流程，并兼容非 JSON 文本解析。 |
 | v0.2.1 | GitHub Ready | 增加 README 截图、评测展示和项目展示材料，便于 GitHub 与简历展示。 |
+| v0.3.0 | Vector RAG | 新增 Embedding 向量化、本地向量索引、chunk 检索和可配置 RAG backend，向完整版 RAG 能力升级。 |
 
 完整版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -178,12 +179,40 @@ expected_level_distribution: high=10, medium=17, low=3
 - `openai`：已预留 OpenAI Responses API 视觉输入，需可访问 `api.openai.com` 的网络环境。
 - Provider 可替换：后续可将 moondream 替换为 Qwen2.5-VL、InternVL、LLaVA、GPT-4o 等更强模型。
 
+## 向量 RAG 检索
+
+项目支持两种知识检索后端：
+
+```env
+# keyword | vector
+MINEPATROL_RAG_BACKEND=vector
+
+# local | ollama
+MINEPATROL_EMBEDDING_PROVIDER=local
+MINEPATROL_VECTOR_STORE_PATH=data/vector_store/knowledge_vectors.json
+```
+
+- `keyword`：轻量关键词/统计检索，适合最小依赖稳定演示。
+- `vector`：将矿区规程 Markdown 切分为 chunk，生成 embedding，写入本地向量索引，再通过余弦相似度召回 Top-K 规程片段。
+- `local` embedding：无额外模型依赖，适合快速验证“向量化 -> 入库 -> 检索 -> Agent 推理”闭环。
+- `ollama` embedding：可接入真实本地 embedding 模型，例如：
+
+```powershell
+ollama pull nomic-embed-text
+```
+
+```env
+MINEPATROL_RAG_BACKEND=vector
+MINEPATROL_EMBEDDING_PROVIDER=ollama
+OLLAMA_EMBEDDING_MODEL=nomic-embed-text
+```
+
 ## 改进方向
 
 1. 替换更强 VLM：Qwen2.5-VL、InternVL、GPT-4o-mini 或更高精度本地多模态模型。
 2. 增加图像标注：在巡检图片上标出风险区域，并输出可视化证据。
 3. 引入 LangGraph：将当前顺序 pipeline 升级为可回溯、有状态 Agent 图。
-4. 接入 Qdrant：替换当前轻量 TF-IDF/BM25 检索，实现向量检索与混合检索。
+4. 接入 Qdrant/Chroma：将当前本地 JSON 向量索引升级为正式向量数据库，并支持混合检索。
 5. 扩展评测集：构造 50-100 条矿区图片/文本任务，评估风险识别和引用命中率。
 6. 加入 ROS2/Nav2 接口：把 Agent 输出映射为停车、绕行、上报、人工接管等高层行为。
 

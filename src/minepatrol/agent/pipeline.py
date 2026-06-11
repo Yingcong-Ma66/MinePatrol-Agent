@@ -5,6 +5,7 @@ from __future__ import annotations
 from minepatrol.agent.risk import RiskAgent
 from minepatrol.config import Settings
 from minepatrol.rag.retriever import KnowledgeRetriever
+from minepatrol.rag.vector_retriever import VectorKnowledgeRetriever, build_embedding_provider
 from minepatrol.report.generator import generate_report, save_report
 from minepatrol.schemas import PatrolInput, PatrolResult
 from minepatrol.vision.analyzer import VisionAnalyzer
@@ -18,12 +19,34 @@ class PatrolPipeline:
         # 当前默认是offline规则模拟；也可以通过配置切换到OpenAI/Ollama VLM。
         self.vision = VisionAnalyzer(provider=settings.provider, settings=settings)
 
-        # 2. KnowledgeRetriever：RAG检索。
-        # 它会从 data/knowledge/的矿区规程Markdown中找出最相关的 Top-K 文档。
-        self.retriever = KnowledgeRetriever(settings.knowledge_dir, top_k=settings.top_k)
+        # 2. Retriever：RAG检索。
+        # keyword 模式是早期轻量检索；vector 模式会构建 embedding + 本地向量索引。
+        self.retriever = self._build_retriever(settings)
 
         # 3. RiskAgent：把场景隐患和知识库依据综合起来，判断风险等级和处置建议。
         self.risk_agent = RiskAgent()
+
+    def _build_retriever(self, settings: Settings):
+        """根据配置创建知识检索器。
+
+        - keyword：轻量 BM25/TF-IDF 风格检索，适合最小依赖演示。
+        - vector：Embedding 向量化 + 本地向量索引，更贴近完整版 RAG。
+        """
+
+        if settings.rag_backend == "vector":
+            embedding_provider = build_embedding_provider(
+                provider=settings.embedding_provider,
+                ollama_base_url=settings.ollama_base_url,
+                ollama_embedding_model=settings.ollama_embedding_model,
+                dimension=settings.embedding_dimension,
+            )
+            return VectorKnowledgeRetriever(
+                knowledge_dir=settings.knowledge_dir,
+                store_path=settings.vector_store_path,
+                embedding_provider=embedding_provider,
+                top_k=settings.top_k,
+            )
+        return KnowledgeRetriever(settings.knowledge_dir, top_k=settings.top_k)
 
     def run(self, patrol_input: PatrolInput, save: bool = True) -> PatrolResult:
         # Step 1: 多模态/场景理解observation。

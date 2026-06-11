@@ -18,5 +18,7 @@ outputs/*
 data/samples/*
 !data/samples/.gitkeep
 
+data/vector_store/
+
 *.log
 *.tmp
