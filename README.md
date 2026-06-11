@@ -22,7 +22,7 @@ MinePatrol-Agent 负责场景理解、规程检索、风险判断、报告生成
 | v0.1.0 | Offline MVP | 完成离线 RAG-Agent 闭环：场景理解、知识检索、风险评估、报告生成、Streamlit Demo、30 条评测样例。 |
 | v0.2.0 | Local VLM | 接入 Ollama + moondream 轻量视觉模型，支持真实图片描述进入 RAG-Agent 流程，并兼容非 JSON 文本解析。 |
 | v0.2.1 | GitHub Ready | 增加 README 截图、评测展示和项目展示材料，便于 GitHub 与简历展示。 |
-| v0.3.0 | Vector RAG | 新增 Embedding 向量化、本地向量索引、chunk 检索和可配置 RAG backend，向完整版 RAG 能力升级。 |
+| v0.3.0 | Vector RAG | 新增 Embedding 向量化、本地向量索引、chunk 检索和可配置 RAG backend，并完成 Ollama `nomic-embed-text` 真实 Embedding 验证。 |
 
 完整版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -188,23 +188,36 @@ expected_level_distribution: high=10, medium=17, low=3
 MINEPATROL_RAG_BACKEND=vector
 
 # local | ollama
-MINEPATROL_EMBEDDING_PROVIDER=local
+MINEPATROL_EMBEDDING_PROVIDER=ollama
+OLLAMA_EMBEDDING_MODEL=nomic-embed-text
 MINEPATROL_VECTOR_STORE_PATH=data/vector_store/knowledge_vectors.json
 ```
 
 - `keyword`：轻量关键词/统计检索，适合最小依赖稳定演示。
 - `vector`：将矿区规程 Markdown 切分为 chunk，生成 embedding，写入本地向量索引，再通过余弦相似度召回 Top-K 规程片段。
 - `local` embedding：无额外模型依赖，适合快速验证“向量化 -> 入库 -> 检索 -> Agent 推理”闭环。
-- `ollama` embedding：可接入真实本地 embedding 模型，例如：
+- `ollama` embedding：已接入并验证 `nomic-embed-text` 本地 Embedding 模型，可完成真实语义向量生成与 chunk 级检索。
+
+本地 Embedding 模型准备：
 
 ```powershell
 ollama pull nomic-embed-text
 ```
 
+`.env` 推荐配置：
+
 ```env
 MINEPATROL_RAG_BACKEND=vector
 MINEPATROL_EMBEDDING_PROVIDER=ollama
 OLLAMA_EMBEDDING_MODEL=nomic-embed-text
+```
+
+Ollama Embedding 模式下的 30 条内置样例评测结果：
+
+```text
+risk_level_accuracy: 1.0
+hazard_hit_rate: 1.0
+citation_rate: 1.0
 ```
 
 ## 改进方向

@@ -12,15 +12,19 @@ import requests
 
 from minepatrol.schemas import RetrievedDoc
 
+# 识别英文、数字、中文连续片段。
 TOKEN_RE = re.compile(r"[\w\u4e00-\u9fff]+", re.UNICODE)
+
+# 专门识别中文片段，用于补充中文二元片段。
 CJK_RE = re.compile(r"[\u4e00-\u9fff]+", re.UNICODE)
 
 
 def tokenize_for_embedding(text: str) -> list[str]:
-    """把文本转成 embedding 输入 token。
+    """把文本切成 token，给本地 lightweight embedding 使用。
 
-    这里的本地 embedding 是为了让项目无额外模型也能跑通“向量化-入库-相似度检索”流程。
-    如果配置为 Ollama embedding，则会调用真实 embedding 模型。
+    中文没有天然空格，所以这里会把连续中文片段拆成二元片段。
+    例如“道路积水”会补充“道路”“路积”“积水”，提升本地检索匹配能力。
+    如果配置为 Ollama embedding，则真实向量由 Ollama 模型生成。
     """
 
     tokens = [t.lower() for t in TOKEN_RE.findall(text)]
@@ -30,6 +34,8 @@ def tokenize_for_embedding(text: str) -> list[str]:
 
 
 def normalize(vector: list[float]) -> list[float]:
+    """向量归一化，让相似度比较更关注方向而不是文本长短。"""
+
     norm = math.sqrt(sum(v * v for v in vector))
     if norm == 0:
         return vector
@@ -37,10 +43,14 @@ def normalize(vector: list[float]) -> list[float]:
 
 
 def cosine_similarity(left: list[float], right: list[float]) -> float:
+    """计算余弦相似度，分数越高表示两个文本向量越接近。"""
+
     return sum(a * b for a, b in zip(left, right))
 
 
 class EmbeddingProvider(Protocol):
+    """Embedding provider 接口，方便在 local/Ollama/其他模型之间切换。"""
+
     name: str
     model: str
 
@@ -105,6 +115,8 @@ class OllamaEmbeddingProvider:
 
 @dataclass
 class VectorChunk:
+    """向量库里的记录：规程标题、来源、内容和该文本对应的向量。"""
+
     title: str
     source: str
     content: str
@@ -132,6 +144,8 @@ class VectorKnowledgeRetriever:
         self.chunks = self._load_or_build_store()
 
     def retrieve(self, query: str, top_k: int | None = None) -> list[RetrievedDoc]:
+        """向量 RAG 的核心入口：query 向量化后召回 Top-K 规程 chunk。"""
+
         query_vector = self.embedding_provider.embed(query)
         scored: list[RetrievedDoc] = []
         for chunk in self.chunks:
@@ -148,6 +162,8 @@ class VectorKnowledgeRetriever:
         return scored[: top_k or self.top_k]
 
     def _load_or_build_store(self) -> list[VectorChunk]:
+        """加载已有向量索引；知识库或 embedding 模型变化时自动重建。"""
+
         fingerprint = self._knowledge_fingerprint()
         if self.store_path.exists():
             payload = json.loads(self.store_path.read_text(encoding="utf-8"))
@@ -167,6 +183,8 @@ class VectorKnowledgeRetriever:
         return chunks
 
     def _build_chunks(self) -> list[VectorChunk]:
+        """从 Markdown 知识库构建向量索引。"""
+
         chunks: list[VectorChunk] = []
         for path in sorted(self.knowledge_dir.glob("*.md")):
             content = path.read_text(encoding="utf-8")
@@ -178,6 +196,8 @@ class VectorKnowledgeRetriever:
         return chunks
 
     def _knowledge_fingerprint(self) -> str:
+        """根据知识库文件名、大小和修改时间生成指纹。"""
+
         digest = hashlib.sha256()
         for path in sorted(self.knowledge_dir.glob("*.md")):
             stat = path.stat()
@@ -196,6 +216,8 @@ class VectorKnowledgeRetriever:
 
     @staticmethod
     def _split_markdown(content: str, max_chars: int = 800) -> list[str]:
+        """把一篇 Markdown 文档拆成多个 chunk，提高检索粒度。"""
+
         sections: list[str] = []
         current: list[str] = []
         for line in content.splitlines():
