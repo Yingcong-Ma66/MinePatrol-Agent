@@ -2,6 +2,36 @@
 
 All notable changes to MinePatrol-Agent are documented in this file.
 
+## [v0.4.0] - 2026-06-12
+
+### Added
+
+- Added explicit `VisionProvider` protocol for OpenAI/Ollama/future VLM adapters.
+- Added unified `parse_vision_output()` entry for VLM output parsing.
+- Added robust JSON extraction for plain JSON, Markdown JSON code blocks, and JSON with surrounding text.
+- Added VLM output normalization for `scene_summary`, `scene_type`, `detected_objects`, `hazards`, and `evidence`.
+- Added alias mapping from English/lightweight VLM outputs such as `water puddle`, `truck`, `rock`, `belt`, and `smoke` to project-standard Chinese hazard labels.
+- Added plain-text fallback parsing for lightweight VLM descriptions.
+
+### Changed
+
+- Updated OpenAI and Ollama vision providers to return normalized VLM output through the same parsing path.
+- Updated `VisionAnalyzer` to depend on the `VisionProvider` protocol instead of a generic object.
+
+### Verified
+
+- Simulated VLM output parsing for Markdown JSON, non-standard JSON fields, and plain-text image descriptions.
+- `python -m compileall src\minepatrol\vision`
+- `python scripts\run_demo.py`
+- 30-case evaluation: `risk_level_accuracy=1.0`, `hazard_hit_rate=1.0`, `citation_rate=1.0`.
+
+## [v0.3.1] - 2026-06-11
+
+### Added
+
+- Documented Ollama `nomic-embed-text` verification in README and GitHub Release notes.
+- Added quick test commands and 30-case evaluation results to the latest Release.
+
 ## [v0.3.0] - 2026-06-11
 
 ### Added
