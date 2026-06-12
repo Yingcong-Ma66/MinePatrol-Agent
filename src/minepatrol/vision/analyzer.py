@@ -5,7 +5,7 @@ from pathlib import Path
 
 from minepatrol.config import Settings
 from minepatrol.schemas import PatrolInput, VisionObservation
-from minepatrol.vision.providers import OllamaVisionProvider, OpenAIVisionProvider, VisionProvider
+from minepatrol.vision.providers import OllamaVisionProvider, OpenAIVisionProvider, QwenVisionProvider, VisionProvider
 
 
 HAZARD_KEYWORDS = {
@@ -56,7 +56,7 @@ class VisionAnalyzer:
     a deterministic demo path while leaving a clean interface for real VLM providers.
     """
 
-    #这里的provider决定使用哪种模式：openai/ollama/offline
+    # 这里的 provider 决定使用哪种模式：openai/qwen/ollama/offline
     def __init__(self, provider: str = "offline", settings: Settings | None = None) -> None:
         self.provider = provider
         self.settings = settings
@@ -66,6 +66,7 @@ class VisionAnalyzer:
 
         - offline：规则模拟，保证项目无外部依赖也能跑。
         - openai：调用 OpenAI 视觉模型。
+        - qwen：调用阿里云百炼 Qwen-VL 视觉模型。
         - ollama：调用本地 Ollama 多模态模型。
 
         如果真实模型调用失败，会回退到 offline，避免 Web Demo 中断。
@@ -73,6 +74,8 @@ class VisionAnalyzer:
 
         if self.provider == "openai" and self.settings:
             return self._provider_analyze(OpenAIVisionProvider(self.settings), patrol_input)
+        if self.provider == "qwen" and self.settings:
+            return self._provider_analyze(QwenVisionProvider(self.settings), patrol_input)
         if self.provider == "ollama" and self.settings:
             return self._provider_analyze(OllamaVisionProvider(self.settings), patrol_input)
         if self.provider != "offline":

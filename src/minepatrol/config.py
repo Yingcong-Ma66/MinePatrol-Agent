@@ -47,8 +47,10 @@ class Settings:
     ollama_vlm_model: str = "qwen2.5vl:7b"
     ollama_text_model: str = "qwen2.5:7b"
     ollama_embedding_model: str = "nomic-embed-text"
-    openai_vlm_model: str = "gpt-4o-mini"
-    openai_text_model: str = "gpt-4o-mini"
+    openai_vlm_model: str = "qwen-vl-plus"
+    openai_text_model: str = "qwen-plus"
+    qwen_base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    qwen_vlm_model: str = "qwen-vl-plus"
 
 
 def load_settings() -> Settings:
@@ -85,6 +87,8 @@ def load_settings() -> Settings:
         ollama_vlm_model=os.getenv("OLLAMA_VLM_MODEL", "qwen2.5vl:7b"),
         ollama_text_model=os.getenv("OLLAMA_TEXT_MODEL", "qwen2.5:7b"),
         ollama_embedding_model=os.getenv("OLLAMA_EMBEDDING_MODEL", "nomic-embed-text"),
-        openai_vlm_model=os.getenv("OPENAI_VLM_MODEL", "gpt-4o-mini"),
-        openai_text_model=os.getenv("OPENAI_TEXT_MODEL", "gpt-4o-mini"),
+        openai_vlm_model=os.getenv("OPENAI_VLM_MODEL", "qwen-vl-plus"),
+        openai_text_model=os.getenv("OPENAI_TEXT_MODEL", "qwen-plus"),
+        qwen_base_url=os.getenv("QWEN_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1"),
+        qwen_vlm_model=os.getenv("QWEN_VLM_MODEL", "qwen-vl-plus"),
     )

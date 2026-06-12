@@ -25,6 +25,7 @@ MinePatrol-Agent 负责场景理解、规程检索、风险判断、报告生成
 | v0.3.0 | Vector RAG | 新增 Embedding 向量化、本地向量索引、chunk 检索和可配置 RAG backend，并完成 Ollama `nomic-embed-text` 真实 Embedding 验证。 |
 | v0.3.1 | Release Docs | 补充 Ollama Embedding 验证说明和 GitHub Release 展示。 |
 | v0.4.0 | VLM Parsing | 增强视觉模型输出解析，支持 JSON/Markdown JSON/普通文本 fallback，并归一化 scene、objects、hazards。 |
+| v0.5.0 | Qwen-VL API | 接入阿里云百炼 Qwen-VL API，完成真实巡检图片场景理解、证据抽取、Vector RAG 和 RiskAgent 闭环实测。 |
 
 完整版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -33,7 +34,7 @@ MinePatrol-Agent 负责场景理解、规程检索、风险判断、报告生成
 - 多模态巡检入口：支持上传巡检图片并输入巡检任务。
 - 离线可运行：无 API Key 时使用规则化视觉模拟器，便于展示。
 - 本地 VLM 实测：支持 Ollama + moondream 轻量视觉模型，将图片描述接入 RAG-Agent 流程。
-- 可扩展 VLM/LLM：预留 OpenAI、Ollama、本地模型接口，可替换为更强视觉模型。
+- 可扩展 VLM/LLM：支持 Qwen-VL、Ollama、本地模型接口，可替换为更强国内/本地视觉模型。
 - RAG 增强：检索矿区安全规程、设备巡检规范、应急处置流程。
 - Agent 编排：按“场景理解 -> 知识检索 -> 风险评估 -> 报告生成”组织流程。
 - 结构化输出：风险等级、隐患类别、处置建议、引用来源、巡检报告。
@@ -92,15 +93,40 @@ python scripts\run_eval.py
 
 默认配置为 `offline`，即无 API Key 也可以跑完整流程。若要接入真实 VLM，复制 `.env.example` 为 `.env`，并设置模型提供方。
 
-### OpenAI VLM
+### Qwen-VL API
 
 ```env
-# offline | openai | ollama
-MINEPATROL_MODEL_PROVIDER=openai
-OPENAI_VLM_MODEL=gpt-4o-mini
+# offline | qwen | ollama | openai
+MINEPATROL_MODEL_PROVIDER=qwen
+QWEN_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
+QWEN_VLM_MODEL=qwen-vl-plus
 ```
 
-`OPENAI_API_KEY` 建议放在系统环境变量中，不要写入 `.env` 或代码。
+阿里云百炼 API Key 建议放在系统环境变量中，不要写入 `.env` 或代码。推荐变量名：
+
+```powershell
+DASHSCOPE_API_KEY=your_key
+```
+
+如果本机已经使用 OpenAI-compatible 命名，也兼容：
+
+```powershell
+OPENAI_API_KEY=your_dashscope_key
+```
+
+Qwen-VL 真实图片 Demo：
+
+```powershell
+python scripts\run_qwen_vlm_demo.py
+```
+
+也可以指定图片：
+
+```powershell
+python scripts\run_qwen_vlm_demo.py --image data\samples\积水.webp
+```
+
+已实测输出包括结构化视觉结果、图像证据、向量 RAG 检索来源、风险等级和巡检报告路径。例如 Qwen-VL 可识别“矿区运输道路上有大块落石堵塞，车辆通行受阻”，并输出落石/边坡滚石、车辆占道/会车风险等隐患。
 
 ### Ollama Local VLM
 
@@ -139,6 +165,7 @@ MinePatrol-Agent/
   eval/cases.json                # 评测样例
   scripts/run_demo.py            # 命令行演示
   scripts/run_eval.py            # 简易评测
+  scripts/run_qwen_vlm_demo.py   # Qwen-VL 真实图片演示
   outputs/                       # 运行生成报告
 ```
 
@@ -177,9 +204,10 @@ expected_level_distribution: high=10, medium=17, low=3
 ## 当前能力状态
 
 - `offline`：规则化场景理解，适合无模型环境稳定演示。
+- `qwen`：已接入并实测阿里云百炼 Qwen-VL API，适合国内网络环境下调用真实视觉大模型。
 - `ollama + moondream`：已跑通本地轻量 VLM 图片描述接入流程。
-- `openai`：已预留 OpenAI Responses API 视觉输入，需可访问 `api.openai.com` 的网络环境。
-- Provider 可替换：后续可将 moondream 替换为 Qwen2.5-VL、InternVL、LLaVA、GPT-4o 等更强模型。
+- `openai`：保留 OpenAI-compatible 兼容接口，不作为当前主路线。
+- Provider 可替换：后续可将 moondream 替换为 Qwen2.5-VL、InternVL、LLaVA 等更强国内/本地视觉模型。
 
 ## 向量 RAG 检索
 
@@ -224,7 +252,7 @@ citation_rate: 1.0
 
 ## 改进方向
 
-1. 替换更强 VLM：Qwen2.5-VL、InternVL、GPT-4o-mini 或更高精度本地多模态模型。
+1. 替换更强 VLM：Qwen2.5-VL、InternVL、LLaVA 或更高精度本地多模态模型。
 2. 增加图像标注：在巡检图片上标出风险区域，并输出可视化证据。
 3. 引入 LangGraph：将当前顺序 pipeline 升级为可回溯、有状态 Agent 图。
 4. 接入 Qdrant/Chroma：将当前本地 JSON 向量索引升级为正式向量数据库，并支持混合检索。

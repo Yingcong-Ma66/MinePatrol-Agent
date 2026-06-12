@@ -291,6 +291,57 @@ class OpenAIVisionProvider:
         return parse_vision_output(output_text)
 
 
+class QwenVisionProvider:
+    """阿里云百炼 Qwen-VL 视觉模型适配器。
+
+    使用 DashScope OpenAI-compatible chat/completions 接口。
+    API Key 优先读取 DASHSCOPE_API_KEY；为了兼容用户本机配置，也支持 OPENAI_API_KEY。
+    """
+
+    def __init__(self, settings: Settings) -> None:
+        self.settings = settings
+        self.api_key = os.getenv("DASHSCOPE_API_KEY") or os.getenv("OPENAI_API_KEY", "")
+
+    def analyze(self, patrol_input: PatrolInput) -> dict[str, Any]:
+        """调用 Qwen-VL 分析巡检图片，并统一解析为项目标准视觉结果。"""
+
+        if not self.api_key:
+            raise RuntimeError("DASHSCOPE_API_KEY or OPENAI_API_KEY is empty")
+        image_url = image_to_data_url(patrol_input.image_path)
+        if not image_url:
+            raise RuntimeError("image_path does not exist; Qwen vision requires a real local image")
+
+        payload = {
+            "model": self.settings.qwen_vlm_model,
+            "messages": [
+                {"role": "system", "content": VISION_PROMPT},
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": build_user_prompt(patrol_input)},
+                        {"type": "image_url", "image_url": {"url": image_url}},
+                    ],
+                },
+            ],
+            "temperature": 0.1,
+        }
+        url = self.settings.qwen_base_url.rstrip("/") + "/chat/completions"
+        response = requests.post(
+            url,
+            headers={
+                "Authorization": f"Bearer {self.api_key}",
+                "Content-Type": "application/json",
+            },
+            json=payload,
+            timeout=120,
+        )
+        if response.status_code >= 400:
+            raise RuntimeError(f"Qwen API {response.status_code}: {response.text[:1000]}")
+        data = response.json()
+        content = data.get("choices", [{}])[0].get("message", {}).get("content", "")
+        return parse_vision_output(content)
+
+
 class OllamaVisionProvider:
     """Ollama 本地多模态模型适配器。"""
 

@@ -2,6 +2,27 @@
 
 All notable changes to MinePatrol-Agent are documented in this file.
 
+## [v0.5.0] - 2026-06-12
+
+### Added
+
+- Added Qwen-VL provider for Alibaba Cloud Model Studio / DashScope OpenAI-compatible API.
+- Added Qwen configuration: `QWEN_BASE_URL` and `QWEN_VLM_MODEL`.
+- Added `scripts/run_qwen_vlm_demo.py` for real image VLM testing.
+- Added `.env.example` Qwen-first configuration for domestic model deployment.
+
+### Changed
+
+- Updated model defaults away from GPT models and toward Qwen-compatible model names.
+- Updated `VisionAnalyzer` to support `MINEPATROL_MODEL_PROVIDER=qwen`.
+- Updated README to document Qwen-VL API usage and the real-image demo workflow.
+
+### Verified
+
+- `python scripts\run_qwen_vlm_demo.py`
+- Real image -> Qwen-VL scene understanding -> Vector RAG -> RiskAgent -> report generation.
+- Example Qwen-VL output identified rockfall blocking a mining haul road and generated evidence-based hazards.
+
 ## [v0.4.0] - 2026-06-12
 
 ### Added
