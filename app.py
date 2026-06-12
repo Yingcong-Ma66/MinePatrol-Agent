@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import streamlit as st
@@ -24,19 +25,30 @@ st.set_page_config(page_title="MinePatrol-Agent", page_icon="MP", layout="wide")
 st.title("MinePatrol-Agent")
 st.caption("面向智能矿区巡检的多模态 RAG-Agent 系统")
 
-# 加载运行配置
+# 加载运行配置。页面中可以临时覆盖 provider，便于演示 offline/qwen/ollama 等模式。
 settings = load_settings()
-
-# PatrolPipeline 是整个后端流程的总入口：
-# 场景理解 -> RAG 检索 -> 风险评估 -> 报告生成。
-pipeline = PatrolPipeline(settings)
 
 
 with st.sidebar:
     st.header("运行配置")
-    st.write(f"模型提供方：`{settings.provider}`")
+    provider_options = ["offline", "qwen", "ollama", "openai"]
+    selected_provider = st.selectbox(
+        "模型提供方",
+        provider_options,
+        index=provider_options.index(settings.provider) if settings.provider in provider_options else 0,
+    )
+    settings = replace(settings, provider=selected_provider)
     st.write(f"知识库目录：`{settings.knowledge_dir}`")
     st.write(f"Top-K：`{settings.top_k}`")
+    st.write(f"RAG 后端：`{settings.rag_backend}`")
+    if settings.provider == "qwen":
+        st.write(f"Qwen-VL：`{settings.qwen_vlm_model}`")
+    elif settings.provider == "ollama":
+        st.write(f"Ollama VLM：`{settings.ollama_vlm_model}`")
+
+# PatrolPipeline 是整个后端流程的总入口：
+# 场景理解 -> RAG 检索 -> 风险评估 -> 报告生成。
+pipeline = PatrolPipeline(settings)
 
 # 网页左侧放输入区，右侧放Agent分析结果。页面比例左：右=42：58
 col_left, col_right = st.columns([0.42, 0.58])
@@ -53,7 +65,7 @@ with col_left:
     # 现场备注输入框
     notes = st.text_area("现场备注", value="雨后道路存在积水，前方矿卡临时停靠，局部扬尘影响视野。", height=90)
     # 上传巡检图片
-    uploaded = st.file_uploader("上传巡检图片", type=["jpg", "jpeg", "png"])
+    uploaded = st.file_uploader("上传巡检图片", type=["jpg", "jpeg", "png", "webp"])
     image_path = None
     if uploaded is not None:
         # Streamlit 上传的图片先保存到 data/samples/。
@@ -67,18 +79,44 @@ with col_left:
         image_path.write_bytes(uploaded.getvalue())
         st.image(str(image_path), caption="巡检图片", use_container_width=True)
     else:
-        image_path = "data/samples/haul_road_water_truck.jpg"
+        default_image = PROJECT_ROOT / "data" / "samples" / "mine_road_rockfall.jpg"
+        image_path = default_image if default_image.exists() else None
+        if image_path:
+            st.image(str(image_path), caption="默认样例图片", use_container_width=True)
+        else:
+            st.warning("未找到默认样例图片。真实 VLM 模式需要上传图片。")
     run = st.button("开始分析", type="primary")
 
 with col_right:
     if run:
         # 点击按钮后，Web层把输入整理成标准数据结构 PatrolInput。
         # pipeline.run()会执行完整的RAG-Agent巡检分析流程。
-        result = pipeline.run(PatrolInput(task=task, location=location, image_path=str(image_path), notes=notes))
+        result = pipeline.run(PatrolInput(task=task, location=location, image_path=str(image_path) if image_path else None, notes=notes))
+        st.subheader("视觉理解")
+        st.write(result.observation.scene_summary)
+        st.write(f"场景类型：`{result.observation.scene_type}`")
+        st.write("检测对象：", result.observation.detected_objects)
+        st.write("隐患候选：", result.observation.hazards)
+        if result.observation.evidence:
+            st.markdown("**图像/模型证据**")
+            for evidence in result.observation.evidence:
+                st.markdown(f"- {evidence}")
+
+        st.subheader("RAG 检索依据")
+        st.table([
+            {
+                "title": doc.title,
+                "score": round(doc.score, 4),
+                "source": doc.source,
+            }
+            for doc in result.retrieved_docs
+        ])
+
         st.subheader("结构化风险结果")
 
         # 输出JSON格式适合给调度系统、机器人高层决策模块或评测脚本使用
-        st.json(result.to_dict())
+        with st.expander("查看完整 JSON"):
+            st.json(result.to_dict())
         st.subheader("巡检报告")
 
         # Markdown 报告适合给人阅读、下载和归档。

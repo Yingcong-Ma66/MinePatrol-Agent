@@ -2,6 +2,24 @@
 
 All notable changes to MinePatrol-Agent are documented in this file.
 
+## [v0.5.1] - 2026-06-12
+
+### Added
+
+- Added Streamlit provider selector for `offline`, `qwen`, `ollama`, and `openai`.
+- Added visual understanding panel with scene summary, scene type, detected objects, hazards, and image/model evidence.
+- Added RAG retrieval evidence table with document title, score, and source.
+- Added default sample image display for quick Web Demo testing.
+
+### Changed
+
+- Moved full structured JSON output into an expandable panel to keep the Web Demo easier to read.
+
+### Verified
+
+- `python -m py_compile app.py`
+- Web Demo can select Qwen provider and display VLM evidence + RAG retrieval sources.
+
 ## [v0.5.0] - 2026-06-12
 
 ### Added

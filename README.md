@@ -26,15 +26,18 @@ MinePatrol-Agent 负责场景理解、规程检索、风险判断、报告生成
 | v0.3.1 | Release Docs | 补充 Ollama Embedding 验证说明和 GitHub Release 展示。 |
 | v0.4.0 | VLM Parsing | 增强视觉模型输出解析，支持 JSON/Markdown JSON/普通文本 fallback，并归一化 scene、objects、hazards。 |
 | v0.5.0 | Qwen-VL API | 接入阿里云百炼 Qwen-VL API，完成真实巡检图片场景理解、证据抽取、Vector RAG 和 RiskAgent 闭环实测。 |
+| v0.5.1 | Web Demo | Streamlit 页面支持模型提供方切换，并独立展示视觉理解、图像证据和 RAG 检索依据。 |
 
 完整版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 项目亮点
 
 - 多模态巡检入口：支持上传巡检图片并输入巡检任务。
+- Web 模型切换：Streamlit 页面支持 `offline/qwen/ollama/openai` provider 切换。
 - 离线可运行：无 API Key 时使用规则化视觉模拟器，便于展示。
 - 本地 VLM 实测：支持 Ollama + moondream 轻量视觉模型，将图片描述接入 RAG-Agent 流程。
 - 可扩展 VLM/LLM：支持 Qwen-VL、Ollama、本地模型接口，可替换为更强国内/本地视觉模型。
+- 可解释展示：Web 页面单独展示视觉场景摘要、检测对象、隐患候选、图像证据和 RAG 检索来源。
 - RAG 增强：检索矿区安全规程、设备巡检规范、应急处置流程。
 - Agent 编排：按“场景理解 -> 知识检索 -> 风险评估 -> 报告生成”组织流程。
 - 结构化输出：风险等级、隐患类别、处置建议、引用来源、巡检报告。
@@ -45,6 +48,7 @@ MinePatrol-Agent 负责场景理解、规程检索、风险判断、报告生成
 ```text
 巡检任务/图片/备注
   -> 多模态场景理解
+  -> 视觉证据结构化展示
   -> 识别隐患候选
   -> RAG 检索矿区安全规程
   -> Agent 风险评估
