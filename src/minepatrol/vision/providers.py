@@ -6,12 +6,56 @@ import mimetypes
 import os
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 import requests
 
 from minepatrol.config import Settings
 from minepatrol.schemas import PatrolInput
+
+
+STANDARD_HAZARDS = {
+    "道路积水",
+    "车辆占道/会车风险",
+    "人员闯入",
+    "落石/边坡滚石",
+    "皮带机异常",
+    "扬尘影响视野",
+    "夜间/低照度",
+    "烟雾/火情",
+    "未发现显著风险",
+}
+
+HAZARD_ALIASES = {
+    "道路积水": ["道路积水", "积水", "泥水", "water", "puddle", "mud", "flood"],
+    "车辆占道/会车风险": ["车辆占道", "会车", "车辆", "矿卡", "truck", "vehicle", "car"],
+    "人员闯入": ["人员闯入", "人员", "工人", "行人", "person", "people", "worker"],
+    "落石/边坡滚石": ["落石", "滚石", "边坡", "碎石", "rockfall", "rock", "stone", "slope"],
+    "皮带机异常": ["皮带机异常", "皮带", "输送机", "跑偏", "撒料", "belt", "conveyor"],
+    "扬尘影响视野": ["扬尘", "粉尘", "烟尘", "能见度", "dust", "fog", "haze"],
+    "烟雾/火情": ["烟雾", "火情", "冒烟", "过热", "fire", "flame", "smoke"],
+    "夜间/低照度": ["夜间", "低照度", "照明不足", "night", "dark", "low light"],
+    "未发现显著风险": ["未发现显著风险", "无明显风险", "正常", "safe", "normal"],
+}
+
+SCENE_ALIASES = {
+    "haul_road": ["haul_road", "road", "street", "道路", "矿道", "运输道路", "truck"],
+    "conveyor": ["conveyor", "belt", "皮带", "输送机"],
+    "slope": ["slope", "rock", "stone", "边坡", "落石", "滚石"],
+    "workshop": ["workshop", "配电", "机房", "维修间", "设备间"],
+    "general_mining_area": ["general_mining_area", "mining", "矿区", "general"],
+}
+
+
+class VisionProvider(Protocol):
+    """视觉模型 Provider 的统一接口。
+
+    OpenAI、Ollama 或后续 Qwen2.5-VL/InternVL/LLaVA 只要实现 analyze()，
+    就可以被 VisionAnalyzer 接入，后续 Pipeline/RAG/Agent 不需要关心模型来源。
+    """
+
+    def analyze(self, patrol_input: PatrolInput) -> dict[str, Any]:
+        ...
 
 
 VISION_PROMPT = """你是一个智能矿区无人巡检系统的多模态场景分析模块。
@@ -70,68 +114,136 @@ def image_to_base64(image_path: str | None) -> str | None:
 def extract_json(text: str) -> dict[str, Any]:
     """从模型输出中提取 JSON。
 
-    大模型有时会包一层 ```json 代码块，或在 JSON 前后加解释文字。
-    这里做一个容错提取，保证后续 pipeline 尽量拿到结构化结果。
+    兼容三类常见输出：
+    1. 纯 JSON。
+    2. ```json 代码块包裹的 JSON。
+    3. JSON 前后带少量解释文字。
     """
 
     cleaned = text.strip()
-    if cleaned.startswith("```"):
-        cleaned = re.sub(r"^```(?:json)?", "", cleaned, flags=re.IGNORECASE).strip()
-        cleaned = re.sub(r"```$", "", cleaned).strip()
+    if not cleaned:
+        raise json.JSONDecodeError("empty model output", text, 0)
+
+    fenced = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", cleaned, flags=re.IGNORECASE | re.DOTALL)
+    if fenced:
+        return json.loads(fenced.group(1))
+
     try:
         return json.loads(cleaned)
     except json.JSONDecodeError:
-        match = re.search(r"\{.*\}", cleaned, flags=re.DOTALL)
-        if match:
-            return json.loads(match.group(0))
+        decoder = json.JSONDecoder()
+        for index, char in enumerate(cleaned):
+            if char != "{":
+                continue
+            try:
+                obj, _ = decoder.raw_decode(cleaned[index:])
+            except json.JSONDecodeError:
+                continue
+            if isinstance(obj, dict):
+                return obj
         raise
 
 
-def text_to_vision_json(text: str) -> dict[str, Any]:
-    """Fallback parser for lightweight VLMs that return plain text instead of JSON."""
+def normalize_vision_json(data: dict[str, Any], raw_text: str = "") -> dict[str, Any]:
+    """把模型 JSON 输出归一化为项目统一字段和值。
 
-    lowered = text.lower()
-    hazards: list[str] = []
-    if any(word in lowered for word in ["water", "puddle", "mud", "flood", "积水", "泥水"]):
-        hazards.append("道路积水")
-    if any(word in lowered for word in ["rock", "stone", "slope", "落石", "边坡", "碎石"]):
-        hazards.append("落石/边坡滚石")
-    if any(word in lowered for word in ["person", "people", "worker", "人员", "工人"]):
-        hazards.append("人员闯入")
-    if any(word in lowered for word in ["truck", "vehicle", "car", "矿卡", "车辆"]):
-        hazards.append("车辆占道/会车风险")
-    if any(word in lowered for word in ["belt", "conveyor", "皮带", "输送机"]):
-        hazards.append("皮带机异常")
-    if any(word in lowered for word in ["dust", "fog", "smoke", "haze", "扬尘", "烟"]):
-        hazards.append("扬尘影响视野")
-    if any(word in lowered for word in ["fire", "flame", "火"]):
-        hazards.append("烟雾/火情")
-    if not hazards:
-        hazards.append("未发现显著风险")
+    VLM 可能输出英文 hazard、单个字符串、缺字段或字段名略有差异。
+    这里统一转换为 scene_summary/scene_type/detected_objects/hazards/evidence。
+    """
 
-    scene_type = "general_mining_area"
-    if any(word in lowered for word in ["road", "street", "道路", "矿道"]):
-        scene_type = "haul_road"
-    elif any(word in lowered for word in ["belt", "conveyor", "皮带", "输送机"]):
-        scene_type = "conveyor"
-    elif any(word in lowered for word in ["slope", "rock", "stone", "边坡", "落石"]):
-        scene_type = "slope"
+    summary = str(
+        data.get("scene_summary")
+        or data.get("summary")
+        or data.get("description")
+        or raw_text
+        or "视觉模型已返回场景分析。"
+    ).strip()
+    scene_type = normalize_scene_type(str(data.get("scene_type") or data.get("scene") or ""), summary)
+    detected_objects = as_str_list(data.get("detected_objects") or data.get("objects") or data.get("object"))
+    hazards = normalize_hazards(data.get("hazards") or data.get("risks") or data.get("risk") or [], summary)
+    evidence = as_str_list(data.get("evidence") or data.get("reasoning") or data.get("evidences"))
+    if not evidence:
+        evidence = ["视觉模型输出已完成结构化解析。"]
 
     return {
-        "scene_summary": text.strip() or "轻量视觉模型返回了空描述。",
+        "scene_summary": summary,
         "scene_type": scene_type,
-        "detected_objects": [],
+        "detected_objects": detected_objects or infer_objects_from_text(summary),
         "hazards": hazards,
+        "evidence": evidence,
+    }
+
+
+def text_to_vision_json(text: str) -> dict[str, Any]:
+    """轻量 VLM 返回普通文本时的兜底解析器。"""
+
+    summary = text.strip() or "轻量视觉模型返回了空描述。"
+    return {
+        "scene_summary": summary,
+        "scene_type": normalize_scene_type("", summary),
+        "detected_objects": infer_objects_from_text(summary),
+        "hazards": normalize_hazards([], summary),
         "evidence": ["轻量 VLM 返回非 JSON 文本，系统根据描述关键词做结构化解析。"],
     }
 
 
-class OpenAIVisionProvider:
-    """OpenAI 多模态模型适配器。
+def parse_vision_output(text: str) -> dict[str, Any]:
+    """统一解析 VLM 输出：优先 JSON，失败后回退到普通文本解析。"""
 
-    这里使用 Responses API 的 input_image 输入格式。
-    它只负责把图片和提示词发给模型，并返回结构化 JSON。
-    """
+    try:
+        return normalize_vision_json(extract_json(text), raw_text=text)
+    except json.JSONDecodeError:
+        return text_to_vision_json(text)
+
+
+def as_str_list(value: object) -> list[str]:
+    if isinstance(value, list):
+        return [str(item).strip() for item in value if str(item).strip()]
+    if isinstance(value, str) and value.strip():
+        return [value.strip()]
+    return []
+
+
+def normalize_hazards(value: object, context: str = "") -> list[str]:
+    candidates = as_str_list(value)
+    search_text = " ".join(candidates + [context]).lower()
+    hazards: list[str] = []
+    for hazard, aliases in HAZARD_ALIASES.items():
+        if any(alias.lower() in search_text for alias in aliases):
+            hazards.append(hazard)
+    if "未发现显著风险" in hazards and len(hazards) > 1:
+        hazards.remove("未发现显著风险")
+    return hazards or ["未发现显著风险"]
+
+
+def normalize_scene_type(value: str, context: str = "") -> str:
+    search_text = f"{value} {context}".lower()
+    for scene_type, aliases in SCENE_ALIASES.items():
+        if any(alias.lower() in search_text for alias in aliases):
+            return scene_type
+    return "general_mining_area"
+
+
+def infer_objects_from_text(text: str) -> list[str]:
+    lowered = text.lower()
+    objects: list[str] = []
+    object_aliases = {
+        "矿区道路": ["road", "street", "道路", "矿道"],
+        "矿卡/车辆": ["truck", "vehicle", "car", "矿卡", "车辆"],
+        "边坡/岩石": ["slope", "rock", "stone", "边坡", "落石", "岩石"],
+        "皮带机": ["belt", "conveyor", "皮带", "输送机"],
+        "人员": ["person", "people", "worker", "人员", "工人"],
+        "烟雾/火源": ["smoke", "fire", "flame", "烟", "火"],
+        "积水/泥水": ["water", "puddle", "mud", "积水", "泥水"],
+    }
+    for name, aliases in object_aliases.items():
+        if any(alias.lower() in lowered for alias in aliases):
+            objects.append(name)
+    return objects or ["矿区巡检场景"]
+
+
+class OpenAIVisionProvider:
+    """OpenAI 多模态模型适配器。"""
 
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
@@ -175,17 +287,12 @@ class OpenAIVisionProvider:
         if response.status_code >= 400:
             raise RuntimeError(f"OpenAI API {response.status_code}: {response.text[:1000]}")
         data = response.json()
-        output_text = data.get("output_text", "")
-        if not output_text:
-            output_text = _collect_response_text(data)
-        return extract_json(output_text)
+        output_text = data.get("output_text", "") or _collect_response_text(data)
+        return parse_vision_output(output_text)
 
 
 class OllamaVisionProvider:
-    """Ollama 本地多模态模型适配器。
-
-    适合后续用 Qwen2.5-VL、InternVL 等本地模型做演示。
-    """
+    """Ollama 本地多模态模型适配器。"""
 
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
@@ -216,10 +323,7 @@ class OllamaVisionProvider:
             raise RuntimeError(f"Ollama API {response.status_code}: {response.text[:1000]}")
         data = response.json()
         content = data.get("message", {}).get("content", "")
-        try:
-            return extract_json(content)
-        except json.JSONDecodeError:
-            return text_to_vision_json(content)
+        return parse_vision_output(content)
 
 
 def _collect_response_text(data: dict[str, Any]) -> str:

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from minepatrol.config import Settings
 from minepatrol.schemas import PatrolInput, VisionObservation
-from minepatrol.vision.providers import OllamaVisionProvider, OpenAIVisionProvider
+from minepatrol.vision.providers import OllamaVisionProvider, OpenAIVisionProvider, VisionProvider
 
 
 HAZARD_KEYWORDS = {
@@ -79,7 +79,7 @@ class VisionAnalyzer:
             return self._offline_analyze(patrol_input, provider_hint=self.provider)
         return self._offline_analyze(patrol_input)
 
-    def _provider_analyze(self, provider: object, patrol_input: PatrolInput) -> VisionObservation:
+    def _provider_analyze(self, provider: VisionProvider, patrol_input: PatrolInput) -> VisionObservation:
         """调用真实 VLM，并把模型 JSON 输出转换成统一的 VisionObservation。
 
         后面的 RAG 和 Agent 不直接依赖某个模型厂商，只依赖 VisionObservation。

@@ -23,13 +23,15 @@ MinePatrol-Agent 负责场景理解、规程检索、风险判断、报告生成
 | v0.2.0 | Local VLM | 接入 Ollama + moondream 轻量视觉模型，支持真实图片描述进入 RAG-Agent 流程，并兼容非 JSON 文本解析。 |
 | v0.2.1 | GitHub Ready | 增加 README 截图、评测展示和项目展示材料。 |
 | v0.3.0 | Vector RAG | 新增 Embedding 向量化、本地向量索引、chunk 检索和可配置 RAG backend，并完成 Ollama `nomic-embed-text` 真实 Embedding 验证。 |
+| v0.3.1 | Release Docs | 补充 Ollama Embedding 验证说明和 GitHub Release 展示。 |
+| v0.4.0 | VLM Parsing | 增强视觉模型输出解析，支持 JSON/Markdown JSON/普通文本 fallback，并归一化 scene、objects、hazards。 |
 
 完整版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 项目亮点
 
 - 多模态巡检入口：支持上传巡检图片并输入巡检任务。
-- 离线可运行：无 API Key 时使用规则化视觉模拟器，便于比赛、简历和面试展示。
+- 离线可运行：无 API Key 时使用规则化视觉模拟器，便于展示。
 - 本地 VLM 实测：支持 Ollama + moondream 轻量视觉模型，将图片描述接入 RAG-Agent 流程。
 - 可扩展 VLM/LLM：预留 OpenAI、Ollama、本地模型接口，可替换为更强视觉模型。
 - RAG 增强：检索矿区安全规程、设备巡检规范、应急处置流程。
