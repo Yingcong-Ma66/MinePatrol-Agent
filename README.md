@@ -21,7 +21,7 @@ MinePatrol-Agent 负责场景理解、规程检索、风险判断、报告生成
 | --- | --- | --- |
 | v0.1.0 | Offline MVP | 完成离线 RAG-Agent 闭环：场景理解、知识检索、风险评估、报告生成、Streamlit Demo、30 条评测样例。 |
 | v0.2.0 | Local VLM | 接入 Ollama + moondream 轻量视觉模型，支持真实图片描述进入 RAG-Agent 流程，并兼容非 JSON 文本解析。 |
-| v0.2.1 | GitHub Ready | 增加 README 截图、评测展示和项目展示材料，便于 GitHub 与简历展示。 |
+| v0.2.1 | GitHub Ready | 增加 README 截图、评测展示和项目展示材料。 |
 | v0.3.0 | Vector RAG | 新增 Embedding 向量化、本地向量索引、chunk 检索和可配置 RAG backend，并完成 Ollama `nomic-embed-text` 真实 Embedding 验证。 |
 
 完整版本记录见 [CHANGELOG.md](CHANGELOG.md)。
